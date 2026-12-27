@@ -88,6 +88,9 @@ h1 {
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   box-shadow: 0 0.145em 0 var(--button-edge);
   transition: transform 0.09s, box-shadow 0.09s;
@@ -95,7 +98,8 @@ h1 {
 @media (hover: hover) {
   .cap:hover { transform: translateY(0.03em); box-shadow: 0 0.115em 0 var(--button-edge); }
 }
-.cap:active { transform: translateY(0.13em); box-shadow: 0 0.015em 0 var(--button-edge); }
+.cap:active,
+.cap.pressed { transform: translateY(0.13em); box-shadow: 0 0.015em 0 var(--button-edge); }
 
 .row {
   display: flex;
@@ -152,8 +156,29 @@ p { margin: 14px 0 0; }
 <script>
   const grounds = ["#9cc9ff", "#ffd21f", "#8fe3b0", "#ffb8d2"];
   const themeColor = document.querySelector('meta[name="theme-color"]');
+  const cap = document.querySelector(".cap");
   let current = 0;
-  document.querySelector(".cap").addEventListener("click", () => {
+
+  // Phones often skip :active on a quick tap, so sink the button on touch
+  // and keep it down long enough to see.
+  const minPress = 140;
+  let pressedAt = 0;
+  let releaseTimer;
+  cap.addEventListener("pointerdown", () => {
+    clearTimeout(releaseTimer);
+    pressedAt = performance.now();
+    cap.classList.add("pressed");
+  });
+  const release = () => {
+    clearTimeout(releaseTimer);
+    const left = Math.max(0, minPress - (performance.now() - pressedAt));
+    releaseTimer = setTimeout(() => cap.classList.remove("pressed"), left);
+  };
+  for (const type of ["pointerup", "pointercancel", "pointerleave"]) {
+    cap.addEventListener(type, release);
+  }
+
+  cap.addEventListener("click", () => {
     current = (current + 1) % grounds.length;
     document.documentElement.style.setProperty("--ground", grounds[current]);
     themeColor.content = grounds[current];
